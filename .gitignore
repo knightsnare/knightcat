@@ -1,0 +1,12 @@
+build/
+build.log
+JUCE/
+*.log
+.DS_Store
+Knightcat Installer/
+Knightcat_*_Mac.zip
+# signing/notarisation details never go in this repository
+*.env
+*.p12
+*.cer
+*.mobileprovision
