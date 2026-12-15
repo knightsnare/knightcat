@@ -25,7 +25,7 @@ cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ```
 
-The plugins end up in `build/Knightcat_artefacts/Release/`.
+The plugins end up in `build/Knightcat_artefacts/Release/`. On macOS, `./make_installer.sh` saves the `.pkg` installer and ZIP archive directly in `./build/`.
 
 **Linux** also needs these packages:
 
