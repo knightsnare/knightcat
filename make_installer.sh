@@ -21,12 +21,20 @@ AU="$ART/AU/$PRODUCT.component"; VST3="$ART/VST3/$PRODUCT.vst3"
 OUTDIR="$HOME/Desktop"
 say () { printf '\n==> %s\n' "$*"; }
 
-if [ ! -d "$AU" ] || [ ! -d "$VST3" ]; then
-  say "Building $PRODUCT $VERSION (universal)"
-  cmake -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
-  cmake --build build --config Release --target "${TARGET}_AU" "${TARGET}_VST3" -j "$(sysctl -n hw.ncpu)"
-fi
-for B in "$AU" "$VST3"; do lipo "$B/Contents/MacOS/$PRODUCT" -verify_arch arm64 x86_64; done
+# Let CMake update existing builds, including single-architecture builds.
+say "Building $PRODUCT $VERSION (universal)"
+cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+cmake --build build --config Release --target "${TARGET}_AU" "${TARGET}_VST3" -j "$(sysctl -n hw.ncpu)"
+
+# Some versions of lipo accept only one architecture per verification.
+for B in "$AU" "$VST3"; do
+  for arch in arm64 x86_64; do
+    if ! lipo "$B/Contents/MacOS/$PRODUCT" -verify_arch "$arch"; then
+      echo "Could not verify $arch in $B" >&2
+      exit 1
+    fi
+  done
+done
 echo "Universal binaries OK (Apple Silicon + Intel)"
 
 APP_ID="$(security find-identity -v -p codesigning 2>/dev/null | sed -nE 's/.*"(Developer ID Application: [^"]+)".*/\1/p' | head -1)"
