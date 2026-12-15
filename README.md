@@ -20,7 +20,23 @@ All of the sound is Knightcat's own code. It contains no samples or impulse resp
 
 You need CMake 3.22+ and a C++17 compiler. JUCE 8.0.10 is downloaded automatically on the first build.
 
+### macOS installer
+
+Use the script from the repository root. You can skip the manual CMake steps below.
+
+```sh
+./make_installer.sh
 ```
+
+The script builds the AU and VST3 plugins for both Apple Silicon and Intel, even if you've already built for just one architecture. Double-click the `.pkg` to install.
+
+For local testing, the script creates an unsigned installer unless it finds both Developer ID certificates (Application and Installer). With both certificates, it signs the plugins and installer. For notarisation, set up the `knightsnare-notary` keychain profile as described at the top of the script.
+
+### Manual build
+
+These commands build the plugins and standalone app without packaging an installer.
+
+```sh
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ```
@@ -33,10 +49,6 @@ The plugins end up in `build/Knightcat_artefacts/Release/`.
 sudo apt-get install libasound2-dev libfreetype6-dev libfontconfig1-dev libx11-dev libxrandr-dev \
   libxinerama-dev libxcursor-dev libxcomposite-dev libxext-dev libgl1-mesa-dev
 ```
-
-**Mac installer.** Run `./make_installer.sh` to build a universal AU + VST3 and package it as a `.pkg`.
-- Without an Apple Developer ID, you get an installer for your own Mac.
-- With a Developer ID, the installer is signed and notarised. The notarisation login is read from a `notarytool` keychain profile on your Mac and is never stored in this repository.
 
 **Tests.** Configure with `-DKC_BUILD_TESTS=ON` and run `KnightcatDspTest`. It checks delay times, levels and runaway feedback, then runs a 20-second stress test.
 
