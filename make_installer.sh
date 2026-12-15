@@ -7,7 +7,7 @@
 #   and (if you have saved notarisation credentials, see below) notarised by Apple: no warning for customers.
 # - Otherwise it makes an UNSIGNED installer, clearly named, for testing only.
 # - Nothing is installed on this Mac: you install from the .pkg yourself.
-# - Results on your Desktop: "Knightcat Installer" folder (just the .pkg) and a separate zip ready for Gumroad.
+# - The installer and ZIP are saved directly in ./build/.
 #
 # One-time notarisation setup (only if you have a Developer ID):
 #   xcrun notarytool store-credentials knightsnare-notary --apple-id YOUR_APPLE_ID --team-id YOUR_TEAM_ID
@@ -16,9 +16,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 source installer/plugin.conf          # FOLDER TARGET PRODUCT CODE STEM
 VERSION="$(sed -nE 's/^project\([A-Za-z0-9]+ VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)"
-ART="build/${TARGET}_artefacts/Release"
+OUTDIR="$PWD/build"
+ART="$OUTDIR/${TARGET}_artefacts/Release"
 AU="$ART/AU/$PRODUCT.component"; VST3="$ART/VST3/$PRODUCT.vst3"
-OUTDIR="$HOME/Desktop"
 say () { printf '\n==> %s\n' "$*"; }
 
 if [ ! -d "$AU" ] || [ ! -d "$VST3" ]; then
@@ -105,10 +105,8 @@ if [ "$MODE" = SIGNED ]; then
   spctl --assess --type install --verbose=2 "$PKG" || true
 fi
 
-say "Installer folder + Gumroad zip"
-INSTDIR="$OUTDIR/$PRODUCT Installer"
-rm -rf "$INSTDIR"; mkdir -p "$INSTDIR"
-cp "$PKG" "$INSTDIR/"                                  # the installer folder holds only the .pkg
+say "Saving installer and ZIP in $OUTDIR"
+cp "$PKG" "$OUTDIR/"
 PACK="$WORK/pack"; mkdir -p "$PACK"; cp "$PKG" "$PACK/"
 if [ "$MODE" = SIGNED ] && [ "$NOTARISED" = yes ]; then
   cp installer/README_signed.txt "$PACK/READ ME.txt"; NAME="${FOLDER}_${VERSION}_Mac.zip"
@@ -120,12 +118,12 @@ fi
 echo
 echo "-------------------------------------------------------------"
 if [ "$MODE" = SIGNED ] && [ "$NOTARISED" = yes ]; then
-  echo " INSTALLER:          ~/Desktop/$PRODUCT Installer/$(basename "$PKG")"
-  echo " READY FOR GUMROAD:  ~/Desktop/$NAME"
+  echo " INSTALLER:          $OUTDIR/$(basename "$PKG")"
+  echo " READY FOR GUMROAD:  $OUTDIR/$NAME"
   echo " Signed with: $APP_ID"
   echo " Notarised and stapled by Apple - customers get no warning."
 else
-  echo " TEST BUILD ONLY:  ~/Desktop/$PRODUCT Installer  and  ~/Desktop/$NAME"
+  echo " TEST BUILD ONLY:  $OUTDIR/$(basename "$PKG")  and  $OUTDIR/$NAME"
   [ "$MODE" = SIGNED ] && echo " Signed but NOT notarised (set up notarisation, see top of this script)." \
                        || echo " No Developer ID certificates found in your keychain - this installer is UNSIGNED."
   echo " Don't upload this one to Gumroad: customers would see an Apple warning."
